@@ -2,7 +2,9 @@
 // atlas-recall — UserPromptSubmit. Brings the notes a request is about, so nobody has to ask the
 // memory: at most three, one line each, each once a session. A note says more where it is rare:
 // a word every note has counts for almost nothing, a word only one note has counts for a lot. No
-// model and no network. Silent with no vault, on a short prompt or a slash command, when nothing
+// model and no network. A list (`lists/<name>.md`, rows kept by tools/lists.mjs) is named too when the
+// prompt says its name: at most two, with how many rows, so its rows are asked for and never read whole.
+// Silent with no vault, on a short prompt or a slash command, when nothing
 // reaches the bar, or with `"recall": false` in the user atlas.json; exit 0 always.
 'use strict';
 const fs = require('fs'); const os = require('os'); const path = require('path');
@@ -50,6 +52,33 @@ function rank(prompt, notes, bar = BAR) {
   }).filter((r) => r.inHead && r.score >= bar).sort((a, b) => b.score - a.score);
 }
 
+const MAX_LISTS = 2;
+const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** "film" and "films", "ricetta" and "ricette": one word. Short names match only as they are. */
+const sameWord = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && Math.abs(a.length - b.length) <= 1 && a.slice(0, Math.max(4, Math.min(a.length, b.length) - 1)) === b.slice(0, Math.max(4, Math.min(a.length, b.length) - 1)));
+
+/** Every list of the vault: its name, its description, how many rows. */
+function readLists(vault) {
+  const dir = path.join(vault, 'lists');
+  let files; try { files = fs.readdirSync(dir); } catch { return []; }
+  const out = [];
+  for (const f of files.sort()) {
+    if (!f.endsWith('.md')) continue;
+    let text; try { text = fs.readFileSync(path.join(dir, f), 'utf8'); } catch { continue; }
+    const { meta, body } = frontmatter(text);
+    const table = body.split(/\r?\n/).filter((l) => l.trim().startsWith('|'));
+    if (table.length < 2) continue;
+    out.push({ slug: f.slice(0, -3), description: meta.description || '', rows: table.length - 2 });
+  }
+  return out;
+}
+
+/** The lists a prompt names: a word of the prompt is a word of the list's name. Pure. */
+function listsNamed(prompt, lists) {
+  const said = fold(prompt).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 3);
+  return lists.filter((l) => l.slug.split('-').filter((w) => w.length >= 3).some((w) => said.some((q) => sameWord(q, w))));
+}
+
 const seenFile = (id) => path.join(os.tmpdir(), `atlas-recall-${String(id).replace(/[^\w-]/g, '').slice(0, 60)}.json`);
 function readSeen(id) { try { return new Set(JSON.parse(fs.readFileSync(seenFile(id), 'utf8'))); } catch { return new Set(); } }
 
@@ -60,9 +89,17 @@ function suspects(vault) {
   } catch { return new Set(); }
 }
 
-function lines(found, vault, bad) {
-  return [`[atlas recall] Notes in ${vault} that may apply. Read one before relying on it, and check it against the code: a note is a claim about the past.`,
-    ...found.map((r) => { const d = r.note.description.length > MAX_LINE ? r.note.description.slice(0, MAX_LINE - 1) + '…' : r.note.description; return `- ${r.note.slug}${bad.has(r.note.slug) ? ' (SUSPECT: its code has changed)' : ''}: ${d}`; })].join('\n');
+function lines(found, vault, bad, lists = []) {
+  const out = [];
+  if (found.length) {
+    out.push(`[atlas recall] Notes in ${vault} that may apply. Read one before relying on it, and check it against the code: a note is a claim about the past.`,
+      ...found.map((r) => { const d = r.note.description.length > MAX_LINE ? r.note.description.slice(0, MAX_LINE - 1) + '…' : r.note.description; return `- ${r.note.slug}${bad.has(r.note.slug) ? ' (SUSPECT: its code has changed)' : ''}: ${d}`; }));
+  }
+  if (lists.length) {
+    out.push(`[atlas recall] Lists in ${path.join(vault, 'lists')} this may be about. Ask tools/lists.mjs for the rows needed (show, find); never read a list whole.`,
+      ...lists.map((l) => { const d = l.description.length > MAX_LINE ? l.description.slice(0, MAX_LINE - 1) + '…' : l.description; return `- ${l.slug} (${l.rows} row${l.rows === 1 ? '' : 's'})${d ? `: ${d}` : ''}`; }));
+  }
+  return out.join('\n');
 }
 
 function respond(input) {
@@ -73,12 +110,14 @@ function respond(input) {
   if (!vault || !fs.existsSync(vault)) return null;
   const seen = readSeen(input.session_id);
   const found = rank(prompt, readNotes(vault)).filter((r) => !seen.has(r.note.slug)).slice(0, MAX_NOTES);
-  if (!found.length) return null;
+  const lists = listsNamed(prompt, readLists(vault)).filter((l) => !seen.has(`lists/${l.slug}`)).slice(0, MAX_LISTS);
+  if (!found.length && !lists.length) return null;
   if (input.session_id) {
     for (const r of found) seen.add(r.note.slug);
+    for (const l of lists) seen.add(`lists/${l.slug}`);
     try { fs.writeFileSync(seenFile(input.session_id), JSON.stringify([...seen]), { mode: 0o600 }); } catch { /* shown again, no harm */ }
   }
-  return lines(found, vault, suspects(vault));
+  return lines(found, vault, suspects(vault), lists);
 }
 
 function main() {
@@ -92,4 +131,4 @@ function main() {
 // ATLAS_SKIP_HOOKS=name,name (or `all`) makes a hook do nothing for one run: for a bench that
 // measures one hook without the others, and for finding which hook is behind a problem.
 if (require.main === module && !/(?:^|[,\s])(?:all|recall)(?:[,\s]|$)/i.test(process.env.ATLAS_SKIP_HOOKS || '')) { main(); process.exit(0); }
-module.exports = { rank, readNotes, respond, wordsOf, BAR, MAX_NOTES };
+module.exports = { rank, readNotes, readLists, listsNamed, respond, wordsOf, BAR, MAX_NOTES, MAX_LISTS };

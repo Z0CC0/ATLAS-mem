@@ -91,6 +91,26 @@ narrates what happened is a diary entry, and a later session cannot act on it.
 Then one line in `MEMORY.md`: `- [Title](slug.md) — hook`, the hook being why a later session
 would open it.
 
+## A procedure
+
+"Remember how I want a repository made", "these are the rules for X from now on": a
+`feedback` note with `kind: procedure` under `metadata`. The body is the steps, numbered, in
+the order they are done, each one a thing that can be seen to be done or not. Then `**Why:**`
+and `**How to apply:**` (when it applies: "before the first commit of a new repository").
+The description says what it is the procedure for, in the words the person will use to ask
+for it later, because that is how it is found: "Rules for creating a GitHub repository".
+One procedure per note; a step that is a procedure of its own is a second note, linked.
+The 250-word warning does not apply to the numbered steps.
+
+## A style
+
+"Remember the style of this app so the next one matches": a `reference` note with `kind:
+style`. Write what can be copied: the colours as values, the typefaces and sizes, spacing,
+the shape of the components, the tone of the words on screen, and where each of those is
+defined in the code (the file and the name, in backticks, so the note is linked and goes
+suspect when the theme changes). Take the values from the code, never from a memory of how
+the app looks. The description names the app as the person names it.
+
 ## Linking the note to code
 
 Only when the note is about one specific piece of code: a decision about one function, a

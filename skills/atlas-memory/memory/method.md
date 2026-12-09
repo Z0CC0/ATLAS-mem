@@ -30,6 +30,20 @@ That is the whole format, and it is the vault's own: this skill adds no field to
 application that keeps the vault rewrites frontmatter (it adds fields of its own), so
 anything stored there by hand could be dropped without notice.
 
+One optional line under `metadata` says what a note is for, beyond its type: `kind:
+procedure` for steps to follow when a thing is done ("the rules for a new repository"), and
+`kind: style` for how something of the person's looks, to be copied ("the colours and type
+of that app"). It changes nothing in how a note is found or checked: it is how the page of
+`brain.md` groups them, and a hint to a reader that the note is followed, not just known.
+`write.md` says how each is written. A note that loses the line is still a correct note.
+
+## What is not a note
+
+Rows: the films watched, the series followed, recipes. They live in `<vault>/lists/`, one
+markdown table per list, and are read and written only through `tools/lists.mjs`
+(`lists.md`). A list has one line in the index and no trust value: nothing links it to code
+and nothing checks it.
+
 ## What ties a note to code lives beside the vault, not in it
 
 `<vault>/.atlas/links.json`, written and read only by the tool:

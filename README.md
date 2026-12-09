@@ -37,7 +37,7 @@ The example above is illustrative, with invented names, in the format of the rea
 
 ## What it adds
 
-One command, `atlas memory`, in five modes chosen by the words of the request:
+One command, `atlas memory`, in eight modes chosen by the words of the request:
 
 | type this | and it |
 |---|---|
@@ -45,6 +45,9 @@ One command, `atlas memory`, in five modes chosen by the words of the request:
 | `atlas memory, what did we decide about …` | finds the right note and returns it whole, saying whether the code it describes has changed since |
 | `atlas memory, is it still true?` | checks every note linked to code against the code as it is now and reports: `firm`, or `suspect` with the reason |
 | `atlas memory, tidy` | duplicates, orphans, a broken index; nothing deleted without a yes |
+| `atlas memory, I watched …` / `look at my films` | adds a row to a list, or reads the rows asked for: films, series, recipes, anything that is rows and not a fact |
+| `atlas memory, follow the rules for …` / `where is …` | finds the one or two notes, rows or definitions a request is about, with their paths, before anything is read |
+| `atlas memory, open the brain` | writes one HTML page with the graph of the memory and every note and list to read, and opens it |
 | `atlas memory, mark X as superseded by Y` | labels a symbol (CANONICAL, PREFERRED, SUPERSEDED with its successor, WRONG with its reason, FRAGILE, EXPERIMENTAL); a hook then puts the label on every grep or read that finds it |
 
 By default nothing is written to memory automatically. A note is created when the work decides a fact
@@ -63,6 +66,71 @@ A note helps only if someone remembers it exists. Two hooks and two checks do th
 - **`memcheck autolink <vault> --root <repo>`** links a note to a definition it names, only when certain: a symbol in backticks near the file it names, or, with no file named, a distinctive name (camelCase or snake_case) defined once. `--dry` shows without writing. The skill runs it after writing a note.
 
 On the author's vault of 98 notes, autolink took the notes linked to code from 4 to 9. The first claims pass found 39 things to look at: 22 really out of date (folders moved or deleted, files renamed, versions in the description), 17 not (paths the note itself said were gone, relative paths of another project). The rules above came from those 17. The second pass found 32, two of them not true: a file of another project, and a folder that does not exist yet. Among the new ones, a backslash read as an escape in four notes, and six stale versions in `MEMORY.md`. After the notes were fixed, the code check also caught a fact gone false under an intact function: a function it reads had changed what a project file may switch off.
+
+## Lists, find and the brain
+
+Three additions for the memory that is not about code, and for the person who owns it. They
+are on the branch `claude/memory-lists-find-brain`, and none of the figures elsewhere in this
+file were taken again with them.
+
+**Lists.** A note is one fact. The films you watched, the series and the season you reached,
+recipes: those are rows, and as a note they would be read whole every time one row is asked
+about. A list is a markdown table in `<vault>/lists/<name>.md` that you can open and edit by
+hand, and that `tools/lists.mjs` reads and writes, so the model asks for rows and never opens
+the file.
+
+```
+atlas memory, I watched Arrival, 8 out of 10
+atlas memory, look at my films and suggest one I have not seen, like Inception
+atlas memory, is there a new season of a series I follow?
+```
+
+```
+node tools/lists.mjs new  <vault> film --fields title,year,vote,seen,notes
+node tools/lists.mjs add  <vault> film title="Arrival" year=2016 vote=8
+node tools/lists.mjs show <vault> film --where "vote>=8" --sort -seen --fields title,vote
+node tools/lists.mjs find <vault> "blade runner"
+```
+
+The first field is the key. `add` refuses a key the list already has, whatever its case or
+accents, and prints the row: that is "have I seen this one", for nothing. A field the list
+does not have is refused with the names it accepts. The fields are the header of the table,
+not the frontmatter, so an application that rewrites frontmatter cannot break a list. The
+recall hook names a list when a prompt says its name, with how many rows it has and never a
+row. Whether a new season exists is not in the list: it is looked up, and the answer names
+its source.
+
+**Find.** `node tools/find.mjs <vault> "<question>"` answers with one or two places before
+anything is read: a note with its path, a list with the row that matched, and, when a code
+graph was scanned, a definition with its file and its lines
+(`codegraph.mjs where <graph.json> <name>` asks the graph alone). By the words, with no
+model: a word counts more where it is rare and twice in a name or a description. This is how
+"follow the rules in memory for a GitHub repository" reaches the note that holds them. Two
+optional lines under `metadata` say what such a note is for: `kind: procedure` for steps to
+follow, `kind: style` for how one of your apps looks, to be copied.
+
+**The brain.** `node tools/brain.mjs <vault> --open` writes one HTML file, with nothing
+fetched from the network, and opens it: every note, every list and every code file a note is
+linked to, as a graph and as a list of documents. A click opens a note to read; a list opens
+as a table that sorts and filters. A note `memcheck` holds as suspect is ringed in red.
+
+<p align="center"><img src="assets/brain-graph.png" alt="The page of the memory: on the left the kinds of document with their counts, in the middle a graph of seventeen notes, three lists and five code files joined by lines, one note ringed in red because its code changed" width="860"></p>
+
+<p align="center"><img src="assets/brain-list.png" alt="The same page with the film list open on the right as a table of seven rows, sorted by vote" width="860"></p>
+
+<p align="center"><sub>An invented memory, made for these two pictures.</sub></p>
+
+It is a picture taken when the command ran: it does not follow the vault, and it changes
+nothing. `<private>` spans are replaced by a marker before the page is written. Everything
+else in your notes is in the file, so think before sending it to someone.
+
+**Tried:** 27 tests on the three tools and the hook; the page opened in Chrome 1360 pixels
+wide and 390 wide on an invented memory of 17 notes and 3 lists, with no error in its
+console. **Not tried:** a real vault; a memory of more than a few hundred notes in the graph
+(the layout compares every pair of points); a browser other than Chrome; whether the
+application that keeps your vault leaves the `lists` folder alone. `find` matches words, so
+a question in other words than the note misses it: that is what `embed.mjs search --words`
+is for.
 
 ## How a note knows it is stale
 

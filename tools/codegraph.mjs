@@ -15,6 +15,7 @@
  *   node codegraph.mjs hubs   <file.json> [<project>]
  *   node codegraph.mjs dead   <file.json> [<project>]
  *   node codegraph.mjs impact <file.json> <project> <symbol> [--depth 2]
+ *   node codegraph.mjs where  <file.json> <name> [--project <name>]
  *
  * Duplicates between two projects declared as a porting of one another are kept in the
  * data and marked, never counted: a port is the same code on purpose. Dead-code candidates
@@ -285,6 +286,35 @@ async function scan(root, { skip = [], porting = [], onProgress = null } = {}) {
 
 function fmt(n) { return n.toLocaleString('en-US'); }
 
+/**
+ * Where a name is defined: the project, the file and the lines, so the reader opens those
+ * lines and not the file. The exact name first; failing that the same name in another letter
+ * case; failing that the names that contain it. Top-level symbols only, as everywhere here.
+ */
+const WHERE_SHOWN = 10;
+function where(g, name, project = null) {
+  const want = String(name).replace(/^\$/, '');
+  const low = want.toLowerCase();
+  const pool = g.symbols.filter((s) => !project || s.project === project);
+  const bare = (s) => s.name.replace(/^\$/, '');
+  let how = 'exact';
+  let found = pool.filter((s) => bare(s) === want);
+  if (!found.length) { how = 'case'; found = pool.filter((s) => bare(s).toLowerCase() === low); }
+  if (!found.length && low.length >= 3) { how = 'contains'; found = pool.filter((s) => bare(s).toLowerCase().includes(low)); }
+  const roots = new Map(g.projects.map((p) => [p.name, p.path]));
+  return found.map((s) => ({ how, project: s.project, root: roots.get(s.project) || null, path: g.files[s.file].path, first: s.first, last: s.last, kind: s.kind, name: s.name, in: s.in || 0, out: s.out || 0 }));
+}
+
+function whereReport(g, name, project = null) {
+  const found = where(g, name, project);
+  if (!found.length) return `no top-level definition named "${name}"${project ? ` in ${project}` : ''} in this graph`;
+  const out = [];
+  if (found[0].how !== 'exact') out.push(found[0].how === 'case' ? `no "${name}" exactly; the same name in another case:` : `no "${name}" exactly; names that contain it:`);
+  for (const f of found.slice(0, WHERE_SHOWN)) out.push(`${f.project}/${f.path}:${f.first}-${f.last}  ${f.kind} ${f.name}  called by ${f.in}, calls ${f.out}`);
+  if (found.length > WHERE_SHOWN) out.push(`and ${found.length - WHERE_SHOWN} more: give --project, or more of the name`);
+  return out.join('\n');
+}
+
 function report(g) {
   const out = [];
   out.push(`scanned   ${g.projects.length} projects · ${fmt(g.files.length)} files · ${fmt(g.files.reduce((a, f) => a + f.lines, 0))} lines · ${fmt(g.symbols.length)} top-level symbols · ${g.scanned.slice(0, 10)}`);
@@ -451,7 +481,8 @@ async function main(argv) {
       if (out) { mkdirSync(dirname(resolve(out)), { recursive: true }); writeFileSync(out, JSON.stringify(g)); }
       return report(g) + (out ? `\nwritten   ${out}` : '');
     }
-    case 'report': case 'dups': case 'hubs': case 'impact': case 'dead': {
+    case 'report': case 'dups': case 'hubs': case 'impact': case 'dead': case 'where': {
+      if (cmd === 'where' && !pos[1]) throw Object.assign(new Error('usage: where <file.json> <name> [--project <name>]'), { usage: true });
       if (cmd === 'impact' && (!pos[1] || !pos[2])) throw Object.assign(new Error('usage: impact <file.json> <project> <symbol> [--depth 2]'), { usage: true });
       const g = loadGraph(pos[0]);
       // every read says first how far behind the code the graph is
@@ -464,10 +495,11 @@ async function main(argv) {
         : cmd === 'dups' ? dupsReport(g, { project: opt('--project'), cross: flag('--cross') })
           : cmd === 'hubs' ? hubs(g, pos[1] || null)
             : cmd === 'impact' ? impactReport(g, pos[1], pos[2], Number(opt('--depth') || 2))
+              : cmd === 'where' ? whereReport(g, pos[1], opt('--project'))
               : deadReport(g, pos[1] || null);
       return head ? `${head}\n${body}` : body;
     }
-    default: throw Object.assign(new Error('usage: node codegraph.mjs <scan|report|dups|hubs|dead|impact> …'), { usage: true });
+    default: throw Object.assign(new Error('usage: node codegraph.mjs <scan|report|dups|hubs|dead|impact|where> …'), { usage: true });
   }
 }
 
@@ -483,4 +515,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (process.parentPort) process.stdout.write('', () => process.exit(process.exitCode || 0));
 }
 
-export { scan, report, dupsReport, hubs, deadReport, impact, impactReport, staleness, staleLine, unreadFiles, loadGraph, resolveImport, main, VERSION, DEFAULT_SKIP };
+export { scan, report, dupsReport, hubs, deadReport, impact, impactReport, where, whereReport, staleness, staleLine, unreadFiles, loadGraph, resolveImport, main, VERSION, DEFAULT_SKIP };

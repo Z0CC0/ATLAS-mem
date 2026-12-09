@@ -43,7 +43,9 @@ not obvious from the vault.
 
 `MEMORY.md` is reconciled with the files: a note with no index line gets one; a line pointing
 at a file that is gone is removed; a hook that no longer describes its note is rewritten. One
-line per note, never a note's content.
+line per note, never a note's content. A line that points into `lists/` is a list's line:
+it stays while its file exists, and a list in `lists.mjs names` with no line gets one, in the
+form the tool writes (`- [film](lists/film.md) — list: …`).
 
 ## Links between notes
 
