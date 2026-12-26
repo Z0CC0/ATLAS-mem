@@ -1,5 +1,5 @@
 <p align="center"><img src="assets/banner.svg" alt="ATLAS mem: a memory that notices when it has become false" width="860"></p>
-<p align="center"><img src="assets/stats.svg" alt="11 commands, 16 grammars" width="860"></p>
+<p align="center"><img src="assets/stats.svg" alt="10 commands, 16 grammars" width="860"></p>
 
 **Most memories for coding agents only grow. This one tells you when a note has stopped being true.** Everything in [`atlas`](https://github.com/Z0CC0/ATLAS), plus review, fix and commit, a memory of notes you keep by hand, a graph of your code across projects, labels that follow a symbol into every search, and a reader of shipped programs.
 
@@ -272,17 +272,17 @@ Claude Code already writes a note for each thing said in passing, nobody asking;
 
 | | `atlas` | `atlas-mem` |
 |---|---|---|
-| names and descriptions, counted, in every session | 864 | 1,741 |
+| names and descriptions, counted, in every session | 731 | 1,608 |
 | rules injected at `low`, counted | 1,408 | 1,410 |
-| installed and switched off, as billed | 1,382 | 2,730 |
-| first turn at `low`, as billed | 3,500 | 4,852 |
-| first turn at `high`, as billed | 3,678 | 5,033 |
-| a 40-turn session at `low`, against no plugin | -18% | -11% |
+| installed and switched off, as billed | 1,232 | 2,577 |
+| first turn at `low`, as billed | 3,349 | 4,697 |
+| first turn at `high`, as billed | 3,531 | 4,879 |
+| a 40-turn session at `low`, against no plugin | -18% | -12% |
 | a 295-turn session at `low` | -33% | -32% |
-| a 40-turn session at `high` | -26% | -19% |
+| a 40-turn session at `high` | -27% | -20% |
 | a 295-turn session at `high` | -42% | -41% |
 
-Billed on `claude-opus-5-5` at 0.1.0. The session rows assume this build saves per answer what `atlas` saves; that was not measured on this build. The six files behind `atlas memory` are 6,820 tokens, read when the command is used. The stale-note check is local and takes under a second on a vault of a dozen linked notes; its output is a few lines. Loading all sixteen grammars takes about 90 ms.
+Billed on `claude-opus-5-5` at 0.1.4. The session rows assume this build saves per answer what `atlas` saves; that was not measured on this build. The six files behind `atlas memory` are 6,820 tokens, read when the command is used. The stale-note check is local and takes under a second on a vault of a dozen linked notes; its output is a few lines. Loading all sixteen grammars takes about 90 ms.
 
 ## Advantages of this build
 
@@ -294,7 +294,7 @@ Billed on `claude-opus-5-5` at 0.1.0. The session rows assume this build saves p
 
 ## Disadvantages of this build
 
-- 1,348 more tokens than `atlas` in every chat, and a 23 MB download, of which 22 MB are grammars.
+- 1,345 more tokens than `atlas` in every chat, and a 23 MB download, of which 22 MB are grammars.
 - Five more hooks, one of them on every prompt. In the bench an answer cost 40% more than with Claude Code's own memory folder, which remembered just as well; 37 of those 40 points are the compression rules of every build, paid in a one-question session, and 3 are the memory. `atlas-signals` can ask for a note up to three times a session, one turn each; `"signals": false` in your user `atlas.json` switches it off.
 - Notes are written by hand. A memory you do not feed stays empty.
 - Search by meaning and live references need npm packages and a 130 MB model. Everything else works without them.
