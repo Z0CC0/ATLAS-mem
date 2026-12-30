@@ -475,4 +475,4 @@ Tools you can attach, each with its advantages and disadvantages, and whether it
 
 ---
 
-Part of [ATLAS](https://github.com/Z0CC0/ATLAS), which holds the bench behind every figure here. MIT licence. The grammars are MIT, from `@vscode/tree-sitter-wasm`.
+Part of [ATLAS](https://github.com/Z0CC0/ATLAS), which holds the bench behind every figure here. Licence: [PolyForm Noncommercial 1.0.0 with additional terms](LICENSE): free to use, fork and change for noncommercial purposes, credit to Z0CC0 is required, and it may not be sold. Versions up to 0.1.4 stay under MIT. The grammars are MIT, from `@vscode/tree-sitter-wasm`.
